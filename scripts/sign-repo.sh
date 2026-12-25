@@ -81,6 +81,19 @@ for pkg in "${packages[@]}"; do
   gpg "${gpg_args[@]}" --detach-sign --no-armor --output "$pkg.sig" "$pkg"
 done
 
+# Every package has a signature here, also one that lives in a release. An entry
+# without one names a package that was deleted, so clients can't download it.
+database="$target_dir/$repo_name.db.tar.gz"
+if [[ -f "$database" ]]; then
+  while read -r file name; do
+    if [[ ! -f "$target_dir/$file.sig" ]]; then
+      echo "Removing $name: $file is gone"
+      repo-remove "$database" "$name"
+    fi
+  done < <(tar -xzOf "$database" --wildcards '*/desc' |
+    awk '/^%FILENAME%$/ { getline file } /^%NAME%$/ { getline name; print file, name }')
+fi
+
 # Rebuild and sign both .db and .files archives. repo-add also maintains the
 # mjiang-extras.db / mjiang-extras.files symlinks used by pacman.
 echo "Refreshing and signing $repo_name database"

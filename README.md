@@ -36,4 +36,4 @@ scripts/publish-packages.sh /path/to/*.pkg.tar.zst   # Arch
 scripts/publish-rpms.sh /path/to/*.rpm               # Fedora
 ```
 
-Each script copies packages into its tree (`x86_64/` or `fedora/x86_64/`), removes older builds of the same package names, and refreshes the repo metadata. Signing happens centrally after the push. Architecture-independent packages (`any` / `noarch`) still go in the `x86_64` trees, because clients fetch from `$arch` / `$basearch` paths.
+Each script copies packages into its tree (`x86_64/` or `fedora/x86_64/`), removes older builds of the same package names, and refreshes the repo metadata. Signing happens centrally after the push. rho's packages are the exception: they live in this repository's [releases](docs/publishing-from-package-repos.md#packages-in-releases). Architecture-independent packages (`any` / `noarch`) still go in the `x86_64` trees, because clients fetch from `$arch` / `$basearch` paths.

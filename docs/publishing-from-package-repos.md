@@ -498,6 +498,33 @@ After a package repo pushes new `*.pkg.tar.zst` files, the `sign-repo` workflow 
 
 See [Repository signing](signing.md) for signing details.
 
+## Packages in releases
+
+rho's packages are too large for Cloudflare Pages (25 MiB per file) and for a
+git history, so they live in this repository's releases: one release per file,
+with the file name as its tag. The index and the signatures stay in the tree,
+and `_redirects` forwards the package's address to the release.
+
+1. rho uploads the package to a draft release and sends the
+   `publish-release-package` event.
+2. `.github/workflows/publish-release-package.yml` signs it, publishes the
+   release, and commits the signed index, the redirect and, for an RPM, its
+   checksum in `fedora/x86_64/released.sha256`. That commit is what makes the
+   version public.
+3. rho waits until the public index names the version.
+
+A run that stopped can be rerun: it continues with what is there. A published
+file is never replaced; a new build of the same version needs a new package
+release number (`pkgrel` or `Release`).
+
+Publishing rho as files again also works, for a version that has no release: a
+redirect wins over a file of the same name.
+
+Old versions and their redirects stay, for clients with an older index.
+**Cloudflare Pages takes 2,000 fixed redirects, and each version of rho uses
+two**, one for Arch and one for Fedora. Publishing stops with an error when they
+are used up; the oldest lines can then go.
+
 ## Manual publishing from a local checkout
 
 For emergency or one-off publishing:

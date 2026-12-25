@@ -9,6 +9,7 @@ on:
       - "scripts/publish-rpms.sh"
       - "scripts/push-rpms.sh"
       - "scripts/sign-fedora-repo.sh"
+      - "scripts/index-rpms.sh"
       - "mjiang-extras.repo"
       - ".github/workflows/test-fedora-scripts.yml"
   workflow_dispatch:
@@ -112,6 +113,27 @@ jobs:
               mjiang-extras.repo > /etc/yum.repos.d/mjiang-extras.repo
           dnf -y --disablerepo='*' --enablerepo=mjiang-extras install e2e-hello e2e-hello-extra
           test "$(cat /usr/share/e2e-hello/version)" = 2.0
+
+      - name: A package that lives in a release stays in the index
+        run: |
+          set -euo pipefail
+          indexed() { gzip -dc fedora/x86_64/repodata/*-primary.xml.gz | grep -c 'href="e2e-hello-extra-1.0-1.noarch.rpm"'; }
+          cd fedora/x86_64
+          extra=e2e-hello-extra-1.0-1.noarch.rpm
+          sha256sum "$extra" > released.sha256
+          mkdir -p "/tmp/releases/$extra"
+          mv "$extra" "/tmp/releases/$extra/"
+          cd ../..
+          export RELEASES_URL=file:///tmp/releases
+          scripts/publish-rpms.sh /tmp/rpms/e2e-hello-2.0/*/*.rpm
+          test "$(indexed)" = 1
+          test ! -e "fedora/x86_64/$extra"
+          # Published as a file again, it takes the released one's place.
+          scripts/publish-rpms.sh "/tmp/releases/$extra/$extra"
+          test "$(indexed)" = 1
+          test -f "fedora/x86_64/$extra"
+          test ! -s fedora/x86_64/released.sha256
+          GPG_PASSPHRASE=e2e scripts/sign-fedora-repo.sh --gpg-key e2e@example.invalid
 
       - name: Tampered metadata is rejected
         run: |

@@ -80,13 +80,16 @@ for pkg in "${packages[@]}"; do
     fi
   done
   shopt -u nullglob
+  # The same for a build that lives in a release: its name is all but the last
+  # two dash-separated parts of the file name.
+  if [[ -f "$target_dir/released.sha256" ]]; then
+    awk -v name="$pkg_name" '{ file = $2; sub(/-[^-]*-[^-]*$/, "", file); if (file != name) print }' \
+      "$target_dir/released.sha256" > "$target_dir/released.sha256.new"
+    mv "$target_dir/released.sha256.new" "$target_dir/released.sha256"
+  fi
   cp "$pkg_abs" "$target_dir/"
 done
 
-# Full regeneration; the repo is small. The old repomd.xml signature no longer
-# matches, so drop it until sign-fedora-repo signs the new metadata.
-# gzip metadata (createrepo_c defaults to zstd) so the website can read it with
-# the browser's DecompressionStream. Keep flags in sync with sign-fedora-repo.sh.
-rm -f "$target_dir/repodata/repomd.xml.asc"
-createrepo_c --quiet --general-compress-type=gz "$target_dir"
+# Full regeneration; the repo is small. sign-fedora-repo signs it.
+bash "$(dirname "${BASH_SOURCE[0]}")/index-rpms.sh" "$target_dir"
 echo "Updated $target_dir/repodata"

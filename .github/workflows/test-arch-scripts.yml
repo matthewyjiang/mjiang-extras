@@ -1,0 +1,55 @@
+name: test-arch-scripts
+
+# Checks with a throwaway key and dummy packages which entries the pacman
+# database keeps. No secrets, no pushes.
+on:
+  pull_request:
+    paths:
+      - "scripts/publish-packages.sh"
+      - "scripts/sign-repo.sh"
+      - ".github/workflows/test-arch-scripts.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+
+    steps:
+      - name: Install tools
+        run: pacman -Sy --noconfirm git gnupg pacman-contrib
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # A package in a release leaves only its signature in the tree, and that
+      # signature is what keeps its entry.
+      - name: An entry stays as long as its signature
+        run: |
+          set -euo pipefail
+          gpg --batch --pinentry-mode loopback --passphrase e2e \
+            --quick-generate-key 'e2e <e2e@example.invalid>' rsa4096 sign 1d
+          repo="$(mktemp -d)"
+          for name in e2e-released e2e-file; do
+            printf 'pkgname = %s\npkgver = 1.0-1\narch = any\nsize = 0\n' "$name" > .PKGINFO
+            tar --zstd -cf "/tmp/$name-1.0-1-any.pkg.tar.zst" .PKGINFO
+          done
+          publish() {
+            scripts/publish-packages.sh --repo-dir "$repo" "/tmp/$1-1.0-1-any.pkg.tar.zst"
+            GPG_PASSPHRASE=e2e scripts/sign-repo.sh --repo-dir "$repo" --gpg-key e2e@example.invalid
+          }
+          entries() { tar -tzf "$repo/x86_64/mjiang-extras.db.tar.gz" | grep -c "^$1-1.0-1/$" || true; }
+
+          publish e2e-released
+          rm "$repo/x86_64/e2e-released-1.0-1-any.pkg.tar.zst"
+          publish e2e-file
+          test "$(entries e2e-released)" = 1
+          test "$(entries e2e-file)" = 1
+
+          rm "$repo/x86_64/e2e-released-1.0-1-any.pkg.tar.zst.sig"
+          publish e2e-file
+          test "$(entries e2e-released)" = 0
+          test "$(entries e2e-file)" = 1

@@ -74,8 +74,11 @@ for pkg in "${packages[@]}"; do
 
   echo "Publishing $pkg_name from $(basename "$pkg_abs")"
 
-  # Remove old package archives for this package, including optional signatures.
-  rm -f "$target_dir/$pkg_name"-*.pkg.tar.* "$target_dir/$pkg_name"-*.pkg.tar.*.sig
+  # Remove old package archives for this package, each with its signature. A
+  # signature without an archive belongs to a package in a release, and stays.
+  for old in "$target_dir/$pkg_name"-*.pkg.tar.zst; do
+    rm -f "$old" "$old.sig"
+  done
   cp "$pkg_abs" "$target_dir/"
 done
 

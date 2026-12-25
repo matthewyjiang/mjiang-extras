@@ -8,6 +8,7 @@ on:
     paths:
       - "fedora/*/*.rpm"
       - "scripts/sign-fedora-repo.sh"
+      - "scripts/index-rpms.sh"
       - ".github/workflows/sign-fedora-repo.yml"
 
 permissions:

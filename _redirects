@@ -1,0 +1,4 @@
+# Packages that live in this repository's releases, one line per file, written by
+# scripts/publish-release-package.sh. Lines stay for clients with an older index.
+# Cloudflare Pages takes 2,000 of them, and a version of rho needs two.
+/redirect-test https://github.com/matthewyjiang/mjiang-extras 302

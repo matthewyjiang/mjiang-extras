@@ -1,0 +1,58 @@
+name: publish-release-package
+
+# rho's packages live in this repository's releases, not in its tree. rho's
+# release uploads one to a draft and sends this event with its `file`, `sha256`
+# and `release_id`. `request` only names the run, so that rho can find it.
+on:
+  repository_dispatch:
+    types: [publish-release-package]
+
+run-name: Publish ${{ github.event.client_payload.file }} for ${{ github.event.client_payload.request }}
+
+permissions:
+  contents: write
+
+# Two runs for one file could each upload a signed RPM.
+concurrency:
+  group: publish-${{ github.event.client_payload.file }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    container: ${{ endsWith(github.event.client_payload.file, '.rpm') && 'fedora:44' || 'archlinux:latest' }}
+
+    steps:
+      - name: Install tools
+        run: |
+          if command -v dnf >/dev/null; then
+            dnf install -y --setopt=install_weak_deps=False git gnupg2 jq rpm-sign createrepo_c
+          else
+            pacman -Sy --noconfirm git gnupg jq pacman-contrib
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Import signing key
+        env:
+          PACKAGE_SIGNING_KEY: ${{ secrets.PACKAGE_SIGNING_KEY }}
+        run: |
+          set -eu
+          test -n "$PACKAGE_SIGNING_KEY"
+          install -m 700 -d ~/.gnupg
+          printf '%s\n' "$PACKAGE_SIGNING_KEY" | gpg --batch --import
+
+      - name: Sign and publish
+        env:
+          FILE: ${{ github.event.client_payload.file }}
+          SHA256: ${{ github.event.client_payload.sha256 }}
+          RELEASE_ID: ${{ github.event.client_payload.release_id }}
+          GITHUB_TOKEN: ${{ github.token }}
+          GPG_KEY_ID: ${{ secrets.PACKAGE_SIGNING_KEY_ID }}
+          GPG_PASSPHRASE: ${{ secrets.PACKAGE_SIGNING_PASSPHRASE }}
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          ./scripts/publish-release-package.sh "$FILE" "$SHA256" "$RELEASE_ID"

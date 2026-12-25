@@ -105,10 +105,8 @@ for pkg in "${packages[@]}"; do
 done
 
 # Signing rewrote package headers, so checksums in the old repodata are stale.
-# Keep these createrepo_c flags in sync with scripts/publish-rpms.sh.
 echo "Refreshing and signing repodata"
-rm -f "$target_dir/repodata/repomd.xml.asc"
-createrepo_c --quiet --general-compress-type=gz "$target_dir"
+bash "$(dirname "${BASH_SOURCE[0]}")/index-rpms.sh" "$target_dir"
 gpg "${gpg_args[@]}" --detach-sign --armor \
   --output "$target_dir/repodata/repomd.xml.asc" "$target_dir/repodata/repomd.xml"
 gpg --batch --no-default-keyring --keyring "$tmp/verify.kbx" --import "$public_key" 2>/dev/null

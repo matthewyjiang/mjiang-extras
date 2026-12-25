@@ -76,12 +76,15 @@ jobs:
               pkg.find("common:location", ns).get("href"): pkg.find("common:checksum", ns).text
               for pkg in primary.findall("common:package", ns)
           }
-          on_disk = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in root.glob("*.rpm")}
-          if listed != on_disk:
-              for name in sorted(set(listed) | set(on_disk)):
-                  if listed.get(name) != on_disk.get(name):
-                      print(f"mismatch {name}: repodata={listed.get(name)} disk={on_disk.get(name)}")
-              sys.exit("repodata is out of sync with fedora/x86_64/*.rpm; run scripts/publish-rpms.sh")
+          expected = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in root.glob("*.rpm")}
+          released = root / "released.sha256"
+          if released.exists():
+              expected |= {name: checksum for checksum, name in map(str.split, released.read_text().splitlines())}
+          if listed != expected:
+              for name in sorted(set(listed) | set(expected)):
+                  if listed.get(name) != expected.get(name):
+                      print(f"mismatch {name}: repodata={listed.get(name)} expected={expected.get(name)}")
+              sys.exit("repodata is out of sync with fedora/x86_64/*.rpm and released.sha256; run scripts/publish-rpms.sh")
           print(f"repodata lists {len(listed)} RPM(s), all checksums match")
           PY
 

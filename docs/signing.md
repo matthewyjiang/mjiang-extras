@@ -27,6 +27,8 @@ Fedora users get `gpgcheck=1` and `repo_gpgcheck=1` from
   - `x86_64/mjiang-extras.db.tar.gz.sig`
   - `x86_64/mjiang-extras.files.tar.gz.sig`
 - It commits those signatures back to `main`.
+- A package that lives in a release has only its `.sig` here. `repo-add` keeps
+  its entry in the database without the file.
 
 ### Fedora
 
@@ -37,6 +39,9 @@ Fedora users get `gpgcheck=1` and `repo_gpgcheck=1` from
   - regenerates `fedora/x86_64/repodata/` with `createrepo_c`;
   - writes `fedora/x86_64/repodata/repomd.xml.asc`.
 - It uses the same `PACKAGE_SIGNING_KEY*` secrets as the Arch workflow.
+- RPMs listed in `fedora/x86_64/released.sha256` live in releases and were
+  signed when they were published. `scripts/index-rpms.sh` fetches them for the
+  repodata.
 - `.github/workflows/test-fedora-scripts.yml` exercises publish, sign, and
   `dnf install` end to end with a throwaway key on PRs that touch the scripts.
 

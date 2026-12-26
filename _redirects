@@ -4,3 +4,4 @@
 /redirect-test https://github.com/matthewyjiang/mjiang-extras 302
 /x86_64/rho-coding-agent-3.34.0-1-x86_64.pkg.tar.zst https://github.com/matthewyjiang/mjiang-extras/releases/download/rho-coding-agent-3.34.0-1-x86_64.pkg.tar.zst/rho-coding-agent-3.34.0-1-x86_64.pkg.tar.zst 302
 /fedora/x86_64/rho-coding-agent-3.34.0-1.fc44.x86_64.rpm https://github.com/matthewyjiang/mjiang-extras/releases/download/rho-coding-agent-3.34.0-1.fc44.x86_64.rpm/rho-coding-agent-3.34.0-1.fc44.x86_64.rpm 302
+/x86_64/rho-coding-agent-3.35.0-1-x86_64.pkg.tar.zst https://github.com/matthewyjiang/mjiang-extras/releases/download/rho-coding-agent-3.35.0-1-x86_64.pkg.tar.zst/rho-coding-agent-3.35.0-1-x86_64.pkg.tar.zst 302
